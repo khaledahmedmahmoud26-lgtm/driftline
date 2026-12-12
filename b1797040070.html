@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+    <title>DRIFTLINE</title>
+    <script>window.addEventListener('error', function (e) { document.title = 'ERR: ' + (e.message || '') + ' @' + ((e.filename||'').split('/').pop()) + ':' + (e.lineno||0); });
+      window.addEventListener('unhandledrejection', function (e) { document.title = 'REJ: ' + (e.reason && e.reason.message ? e.reason.message : String(e.reason)); });</script>
+    <style>
+      html, body { margin: 0; height: 100%; background: #05060b; overflow: hidden; touch-action: none; }
+      canvas { display: block; }
+      #hud { position: fixed; left: 12px; top: 10px; color: #fff; font: 600 13px/1.3 system-ui, sans-serif; text-shadow: 0 1px 6px #000; }
+      #hud b { font-size: 30px; font-weight: 800; }
+      #pad { position: fixed; left: 12px; right: 12px; bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+        display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none; }
+      #pad .cl { display: grid; grid-template-columns: 60px 60px; gap: 10px; pointer-events: auto; }
+      #pad.right .cl.steer { order: 2; }
+      #pad.right .cl.pedals { order: 1; }
+      #pad.left .cl.steer { order: 1; }
+      #pad.left .cl.pedals { order: 2; }
+      #pad button { width: 60px; height: 60px; border-radius: 15px; border: 1px solid #ffffff2e; background: #ffffff1c;
+        color: #fff; font-size: 21px; -webkit-user-select: none; user-select: none; }
+      #pad button:active { background: #ff3d6e66; }
+      #cambtn { position: fixed; right: 10px; top: 122px; z-index: 22; padding: 7px 10px; border-radius: 10px;
+        border: 1px solid #ffffff2e; background: #ffffff14; color: #cfe3ff; font: 800 9px/1 system-ui, sans-serif; letter-spacing: 0.14em; }
+      #pad #nitro { grid-column: 1 / span 2; height: 30px; font-size: 11px; letter-spacing: 0.18em; color: #9fe9ff; border-color: #9fe9ff55; }
+      #pad #nitro:active, #pad #nitro.on { background: #2fd7ff55; color: #fff; }
+      #nbar { position: fixed; left: 50%; transform: translateX(-50%); bottom: 44px; width: 128px; height: 5px; border-radius: 3px; background: #ffffff24; overflow: hidden; }
+      #nbar i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #2fd7ff, #9fe9ff); transition: width 0.08s linear; }
+      #map { position: fixed; right: 10px; top: 8px; width: 104px; height: 104px; border-radius: 12px; border: 1px solid #ffffff2e; }
+      #stats { position: fixed; right: 12px; top: 120px; text-align: right; color: #9fb0c8; font: 700 9px/1.6 system-ui, sans-serif; letter-spacing: 0.08em; text-shadow: 0 1px 5px #000; }
+      #stats b { color: #fff; font-size: 13px; letter-spacing: 0; }
+      #score { position: fixed; right: 14px; top: 162px; text-align: right; color: #fff; font: 800 42px/1 system-ui, sans-serif; opacity: 0.3; transition: opacity 0.12s linear; text-shadow: 0 2px 16px #000, 0 0 26px #ff3d6e88; }
+      #score #mult { font-size: 17px; margin-left: 5px; color: #ffd166; display: inline-block; transition: transform .15s ease-out; }
+      #boot { position: fixed; inset: 0; z-index: 60; background: #05070c; display: flex; align-items: center; justify-content: center;
+        flex-direction: column; gap: 14px; transition: opacity .45s ease; }
+      #boot.gone { opacity: 0; pointer-events: none; }
+      #boot .bn { font: 900 30px/1 system-ui, sans-serif; letter-spacing: 8px; color: #ff3d6e; }
+      #boot .bl { font: 600 11px/1 system-ui, sans-serif; letter-spacing: 4px; color: #8fa0b8; }
+    </style>
+    <script type="module" crossorigin src="./app-1797040070.js"></script>
+  </head>
+  <body>
+    <div id="boot"><div class="bn">DRIFTLINE</div><div class="bl">LOADING</div></div>
+    <div id="hud"><b id="speed">0</b> km/h</div>
+    <canvas id="map" width="104" height="104"></canvas>
+    <div id="stats">BANKED <b id="bank">0</b><br />BEST <b id="best">0</b></div>
+    <button id="cambtn">CHASE</button>
+    <div id="nbar"><i></i></div>
+    <div id="score"><span id="pts">0</span><span id="mult">x1</span></div>
+    <div id="pad" class="right"><div class="cl steer"><button id="left">&#9664;</button><button id="right">&#9654;</button></div><div class="cl pedals"><button id="brake">&#9632;</button><button id="gas">&#9650;</button><button id="nitro">N2O</button></div></div>
+  </body>
+</html>
