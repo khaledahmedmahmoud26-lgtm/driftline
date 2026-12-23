@@ -31644,7 +31644,15 @@ function pd(B, A, I) {
   AI.o1.frequency.setTargetAtTime(f, C, .04), AI.o2.frequency.setTargetAtTime(f * .5, C, .04), AI.o3 && AI.o3.frequency.setTargetAtTime(f * 1.006, C, .04), AI.sub && AI.sub.frequency.setTargetAtTime(f * .5, C, .04), AI.lp.frequency.setTargetAtTime(300 + rpm * 1500 + (A ? 520 : 0), C, .07), AI.lp.Q.setTargetAtTime(1.2 + rpm * 2.6, C, .1), AI.eng.gain.setTargetAtTime(.075 + rpm * .115 + (A ? .05 : 0), C, .07), AI.ng.gain.setTargetAtTime(I * .2 * Math.min(1, kmh / 40), C, .05)
 }
 
+function vbz(ms) {
+  // short haptic tick. Phones that do not support it, iOS in particular, simply skip it.
+  try {
+    navigator.vibrate && navigator.vibrate(ms)
+  } catch (e) {}
+}
+
 function Rd() {
+  vbz(38);
   if (!AI) return;
   const B = AI.ctx,
     A = B.createBuffer(1, 4096, B.sampleRate),
@@ -31706,7 +31714,7 @@ function qd(B, A, I, g) {
     const i = (A.x * g.x + A.z * g.z) / C;
     Q = Math.acos(Math.max(-1, Math.min(1, i))) * 180 / Math.PI
   }
-  fo = Math.max(0, Math.min(1, (Q - 5) / 32)), Aw - I > 18 && (dB > 20 && Rd(), Pt = .8, dB = 0, Zi = 0, eQ = 1), Aw = I, Pt > 0 && (Pt -= B), I < 10 ? (eQ = 1, Zi = 0, oo = 0, dB = Math.max(0, dB - 900 * B)) : I > 22 && Q > 8 ? (oo = 0, Zi += B, eQ = Math.min(8, 1 + Math.floor(Zi * 1.6)), dB += Q * I * B * .16 * eQ) : Zi > 0 && (oo += B, oo > .4 && ud()), eQ !== Iw && (Iw = eQ, ma.style.transform = "scale(1.45)", setTimeout(() => {
+  fo = Math.max(0, Math.min(1, (Q - 5) / 32)), Aw - I > 18 && (dB > 20 && Rd(), Pt = .8, dB = 0, Zi = 0, eQ = 1), Aw = I, Pt > 0 && (Pt -= B), I < 10 ? (eQ = 1, Zi = 0, oo = 0, dB = Math.max(0, dB - 900 * B)) : I > 22 && Q > 8 ? (oo = 0, Zi += B, eQ = Math.min(8, 1 + Math.floor(Zi * 1.6)), dB += Q * I * B * .16 * eQ) : Zi > 0 && (oo += B, oo > .4 && ud()), eQ !== Iw && (eQ > Iw && vbz(14), Iw = eQ, ma.style.transform = "scale(1.45)", setTimeout(() => {
     ma.style.transform = "scale(1)"
   }, 150)), fd.textContent = String(Math.round(dB)), ma.textContent = "x" + eQ, HG.textContent = String($i), mG.textContent = JQ(co), dd.style.opacity = dB > 0 ? "1" : Pt > 0 ? "0.55" : "0"
 }
@@ -32244,8 +32252,176 @@ function ks() {
   return '<div class="hdr"><span>' + tI("credits") + " <b>" + JQ(EA.credits) + "</b></span><span>" + tI("best") + " <b>" + Lo(EA.best) + '</b></span><span style="cursor:pointer" data-act="lang">' + (EA.settings.lang === "ar" ? "EN" : "ع") + "</span></div>"
 }
 
+
+// ---------------------------------------------------------------- two player, session one
+// Transport is a BroadcastChannel: two tabs or two windows of this page on the same device
+// can see each other on the road today, with no server. The channel name is the room code,
+// so the room-code flow, the message format and the ghost car are all real. Swapping in a
+// WebSocket relay later only replaces mpOpen() and the two send/receive calls.
+const MP = {
+  on: false, code: "", id: Math.random().toString(36).slice(2, 8),
+  ch: null, ghost: null, remote: null, remoteAt: 0, lastSend: 0, role: "", peers: {}
+};
+function mpLabel(en, ar) { return EA.settings.lang === "ar" ? ar : en; }
+
+function mpGhost() {
+  if (MP.ghost) return MP.ghost;
+  const g = kA.clone(true);
+  g.traverse((o) => {
+    if (o.isMesh && o.material) {
+      o.material = o.material.clone();
+      o.material.transparent = true;
+      o.material.opacity = 0.9;
+      if (o.material.color) o.material.color.offsetHSL(0, 0, 0.12);
+    }
+  });
+  g.visible = false;
+  CI.add(g);
+  MP.ghost = g;
+  return g;
+}
+
+function mpOpen(code, role) {
+  mpClose();
+  MP.code = code;
+  MP.role = role;
+  MP.on = true;
+  MP.peers = {};
+  MP.ch = new BroadcastChannel("dl-mp-" + code);
+  MP.ch.onmessage = (e) => {
+    const m = e.data || {};
+    if (!m || m.id === MP.id) return;
+    if (m.t === "hi") {
+      MP.peers[m.id] = true;
+      mpStatus();
+      MP.ch.postMessage({ t: "hi2", id: MP.id });
+    } else if (m.t === "hi2") {
+      MP.peers[m.id] = true;
+      mpStatus();
+    } else if (m.t === "s") {
+      MP.peers[m.id] = true;
+      MP.remote = m;
+      MP.remoteAt = performance.now();
+    } else if (m.t === "bye") {
+      delete MP.peers[m.id];
+      MP.remote = null;
+      mpStatus();
+    }
+  };
+  MP.ch.postMessage({ t: "hi", id: MP.id });
+  mpGhost();
+  mpStatus();
+  setTimeout(() => { try { MP.ch.postMessage({ t: "hi", id: MP.id }); } catch (e) {} }, 600);
+}
+
+function mpClose() {
+  if (MP.ch) { try { MP.ch.postMessage({ t: "bye", id: MP.id }); MP.ch.close(); } catch (e) {} }
+  MP.ch = null;
+  MP.on = false;
+  MP.remote = null;
+  if (MP.ghost) MP.ghost.visible = false;
+}
+
+function mpStatus() {
+  const el = document.getElementById("mpstat");
+  if (!el) return;
+  const n = Object.keys(MP.peers).length;
+  el.textContent = n > 0
+    ? mpLabel("CONNECTED", "متصل") + " · " + mpLabel("ROOM", "الغرفة") + " " + MP.code
+    : mpLabel("WAITING FOR THE OTHER PLAYER", "بانتظار اللاعب الآخر") + " · " + MP.code;
+  el.style.color = n > 0 ? "#7ef0a8" : "#9fb0c8";
+}
+
+function mpLoop() {
+  requestAnimationFrame(mpLoop);
+  if (!MP.on) return;
+  const now = performance.now();
+  if (MP.ch && now - MP.lastSend > 80) {
+    MP.lastSend = now;
+    try {
+      MP.ch.postMessage({
+        t: "s", id: MP.id,
+        x: +kA.position.x.toFixed(2), z: +kA.position.z.toFixed(2),
+        ry: +kA.rotation.y.toFixed(3), kmh: Math.round(Number((document.getElementById("speed") || {}).textContent) || 0),
+        sc: (typeof total !== "undefined" ? total : 0)
+      });
+    } catch (e) {}
+  }
+  const g = MP.ghost;
+  if (!g) return;
+  const live = MP.remote && now - MP.remoteAt < 3000;
+  g.visible = !!live;
+  if (live) {
+    const k = 0.25;
+    g.position.x += (MP.remote.x - g.position.x) * k;
+    g.position.z += (MP.remote.z - g.position.z) * k;
+    g.position.y = kA.position.y;
+    let d = MP.remote.ry - g.rotation.y;
+    while (d > Math.PI) d -= Math.PI * 2;
+    while (d < -Math.PI) d += Math.PI * 2;
+    g.rotation.y += d * k;
+  }
+}
+mpLoop();
+// read-only state for checking that the other car is really there
+window.__mp = () => ({
+  on: MP.on, code: MP.code, peers: Object.keys(MP.peers).length,
+  ghost: MP.ghost ? { vis: MP.ghost.visible, x: +MP.ghost.position.x.toFixed(1), z: +MP.ghost.position.z.toFixed(1), ry: +MP.ghost.rotation.y.toFixed(2) } : null,
+  remote: MP.remote ? { x: MP.remote.x, z: MP.remote.z } : null,
+  me: { x: +kA.position.x.toFixed(1), z: +kA.position.z.toFixed(1) }
+});
+
+function mpScreen(role) {
+  const code = role === "host"
+    ? Array.from({ length: 4 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ"[Math.floor(Math.random() * 24)]).join("")
+    : "";
+  pI.className = "on" + (EA.settings.lang === "ar" ? " rtl" : "");
+  pI.innerHTML = ks()
+    + '<div class="wrap" style="gap:10px">'
+    + '<h1 style="font-size:26px">' + mpLabel("TWO PLAYER", "لاعبان") + '</h1>'
+    + (role === "host"
+      ? '<div style="font:800 34px/1 ui-sans-serif,system-ui;letter-spacing:8px;color:#ff3d6e">' + code + '</div>'
+        + '<div style="font-size:11px;letter-spacing:2px;opacity:.65">' + mpLabel("SHARE THIS CODE", "شارك هذا الرمز") + '</div>'
+      : '<input id="mpcode" maxlength="4" placeholder="CODE" style="font:800 22px/1 ui-sans-serif,system-ui;letter-spacing:6px;text-align:center;width:180px;padding:12px;border-radius:12px;background:#ffffff12;border:1px solid #ffffff2e;color:#fff;text-transform:uppercase">')
+    + '<div id="mpstat" style="font-size:11px;letter-spacing:2px;min-height:16px"></div>'
+    + '<button class="primary" id="mpgo">' + (role === "host" ? mpLabel("OPEN THE ROAD", "افتح الطريق") : mpLabel("JOIN", "انضم")) + '</button>'
+    + '<button id="mpback">' + mpLabel("BACK", "رجوع") + '</button>'
+    + '</div>'
+    + '<div class="foot">' + tI("creditLine") + '</div>';
+  document.getElementById("mpback").onclick = () => { mpClose(); uo(); };
+  document.getElementById("mpgo").onclick = () => {
+    const roam = document.querySelector('[data-act="roam"]');
+    if (roam) roam.click();
+    const c = role === "host" ? code : (document.getElementById("mpcode").value || "").toUpperCase().trim();
+    if (c.length < 4) { document.getElementById("mpstat").textContent = mpLabel("ENTER THE 4 LETTER CODE", "أدخل الرمز المكوّن من ٤ حروف"); return; }
+    mpOpen(c, role);
+    setTimeout(mpStatus, 50);
+    // drop the lobby so the road is visible; the channel stays open
+    setTimeout(() => { pI.className = ""; pI.innerHTML = ""; }, 700);
+  };
+  if (role === "host") { mpStatus(); }
+}
+
+document.addEventListener("click", (e) => {
+  const el = e.target && e.target.closest ? e.target.closest('[data-act="mp"]') : null;
+  if (!el) return;
+  e.preventDefault();
+  e.stopPropagation();
+  pI.className = "on" + (EA.settings.lang === "ar" ? " rtl" : "");
+  pI.innerHTML = ks()
+    + '<div class="wrap" style="gap:10px">'
+    + '<h1 style="font-size:26px">' + mpLabel("TWO PLAYER", "لاعبان") + '</h1>'
+    + '<button class="primary" id="mphost">' + mpLabel("HOST A RACE", "ابدأ سباقًا") + '</button>'
+    + '<button id="mpjoin">' + mpLabel("JOIN WITH A CODE", "انضم برمز") + '</button>'
+    + '<button id="mpback0">' + mpLabel("BACK", "رجوع") + '</button>'
+    + '</div><div class="foot">' + tI("creditLine") + '</div>';
+  document.getElementById("mphost").onclick = () => mpScreen("host");
+  document.getElementById("mpjoin").onclick = () => mpScreen("join");
+  document.getElementById("mpback0").onclick = () => uo();
+}, true);
+
 function uo() {
-  pI.className = "on" + (EA.settings.lang === "ar" ? " rtl" : ""), pI.innerHTML = ks() + '<div class="wrap"><h1>DRIFTLINE</h1><div class="tag">' + tI("tagline") + '</div><button class="primary" data-act="career">' + tI("play") + '</button><button data-act="garage">' + tI("garage") + '</button><button data-act="roam">' + (EA.settings.lang === "ar" ? "تجول حر" : "FREE ROAM") + '</button><button data-act="settings">' + (EA.settings.lang === "ar" ? "الإعدادات" : "SETTINGS") + '</button></div><div class="foot">' + tI("creditLine") + "</div>", Us(), Ms()
+  pI.className = "on" + (EA.settings.lang === "ar" ? " rtl" : ""), pI.innerHTML = ks() + '<div class="wrap"><h1>DRIFTLINE</h1><div class="tag">' + tI("tagline") + '</div><button class="primary" data-act="career">' + tI("play") + '</button><button data-act="garage">' + tI("garage") + '</button><button data-act="roam">' + (EA.settings.lang === "ar" ? "تجول حر" : "FREE ROAM") + '</button><button data-act="mp">' + (EA.settings.lang === "ar" ? "لاعبان" : "TWO PLAYER") + '</button><button data-act="settings">' + (EA.settings.lang === "ar" ? "الإعدادات" : "SETTINGS") + '</button></div><div class="foot">' + tI("creditLine") + "</div>", Us(), Ms()
 }
 
 function zt(B, A) {
