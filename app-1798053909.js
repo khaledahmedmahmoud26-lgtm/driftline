@@ -31553,25 +31553,25 @@ function ti() {
     I = A.createGain();
   I.gain.value = .68, I.connect(A.destination);
   const g = A.createBiquadFilter();
-  g.type = "lowpass", g.frequency.value = 700;
+  g.type = "lowpass", g.frequency.value = 520, g.Q.value = .7;
   const C = A.createGain();
   C.gain.value = 0, g.connect(C), C.connect(I);
   const Q = A.createOscillator();
-  Q.type = "sawtooth", Q.frequency.value = 60;
+  Q.type = "triangle", Q.frequency.value = 58;
   const i = A.createOscillator();
-  i.type = "square", i.frequency.value = 30;
+  i.type = "sine", i.frequency.value = 116;
   const E = A.createGain();
-  E.gain.value = .45, Q.connect(g), i.connect(E), E.connect(g), Q.start(), i.start();
+  E.gain.value = .16, Q.connect(g), i.connect(E), E.connect(g), Q.start(), i.start();
   // two detuned saws plus a sub an octave down. One saw through a lowpass is a buzzer;
   // the beating between the detuned pair is what gives the note some body.
   const Q2 = A.createOscillator();
-  Q2.type = "sawtooth", Q2.frequency.value = 60, Q2.detune.value = 11;
+  Q2.type = "triangle", Q2.frequency.value = 58, Q2.detune.value = 7;
   const Q2g = A.createGain();
-  Q2g.gain.value = .34;
+  Q2g.gain.value = .45;
   const SUB = A.createOscillator();
-  SUB.type = "sine", SUB.frequency.value = 30;
+  SUB.type = "sine", SUB.frequency.value = 29;
   const SUBg = A.createGain();
-  SUBg.gain.value = .55;
+  SUBg.gain.value = .3;
   Q2.connect(Q2g), Q2g.connect(g), SUB.connect(SUBg), SUBg.connect(g), Q2.start(), SUB.start();
   const o = A.createBuffer(1, Math.floor(A.sampleRate * 2), A.sampleRate),
     t = o.getChannelData(0);
@@ -31579,7 +31579,7 @@ function ti() {
   const e = A.createBufferSource();
   e.buffer = o, e.loop = !0;
   const s = A.createBiquadFilter();
-  s.type = "bandpass", s.frequency.value = 1900, s.Q.value = 1.1;
+  s.type = "bandpass", s.frequency.value = 1150, s.Q.value = .7;
   const n = A.createGain();
   n.gain.value = 0, e.connect(s), s.connect(n), n.connect(I), e.start();
   const r = A.createGain();
@@ -31629,22 +31629,29 @@ function pd(B, A, I) {
   if (AI.ctx.state === "suspended") try {
     AI.ctx.resume()
   } catch {}
-  // five-speed box: the note climbs through each gear and drops when it shifts. A single
-  // ramp from idle to top speed is what made the engine sound like a siren.
+  // five-speed box: the note climbs through each gear and drops when it shifts
   const kmh = Math.max(0, B),
-    GEARS = [0, 46, 84, 126, 172, 340];
+    GEARS = [0, 52, 96, 148, 210, 420];
   let gi = 0;
   while (gi < GEARS.length - 2 && kmh > GEARS[gi + 1]) gi++;
   const lo = GEARS[gi],
     hi = GEARS[gi + 1],
     rev = Math.min(1, Math.max(0, (kmh - lo) / (hi - lo))),
-    rpm = .24 + rev * .76,
-    f = 42 + rpm * 96,
+    rpm = .22 + rev * .78,
+    f = 58 + rpm * 84,
     C = AI.ctx.currentTime;
-  AI.o1.frequency.setTargetAtTime(f, C, .04), AI.o2.frequency.setTargetAtTime(f * .5, C, .04), AI.o3 && AI.o3.frequency.setTargetAtTime(f * 1.006, C, .04), AI.sub && AI.sub.frequency.setTargetAtTime(f * .5, C, .04), AI.lp.frequency.setTargetAtTime(300 + rpm * 1500 + (A ? 520 : 0), C, .07), AI.lp.Q.setTargetAtTime(1.2 + rpm * 2.6, C, .1), AI.eng.gain.setTargetAtTime(.075 + rpm * .115 + (A ? .05 : 0), C, .07), AI.ng.gain.setTargetAtTime(I * .2 * Math.min(1, kmh / 40), C, .05)
+  AI.o1.frequency.setTargetAtTime(f, C, .07), AI.o3 && AI.o3.frequency.setTargetAtTime(f * 1.005, C, .07), AI.o2 && AI.o2.frequency.setTargetAtTime(f * 2, C, .07), AI.sub && AI.sub.frequency.setTargetAtTime(f * .5, C, .07), AI.lp.frequency.setTargetAtTime(400 + rpm * 820 + (A ? 240 : 0), C, .12), AI.lp.Q && AI.lp.Q.setTargetAtTime(.7, C, .2), AI.eng.gain.setTargetAtTime(.1 + rpm * .1 + (A ? .045 : 0), C, .1), AI.ng.gain.setTargetAtTime(Math.min(.09, I * .05 * Math.min(1, kmh / 80)), C, .12)
+}
+
+function vbz(ms) {
+  // short haptic tick. Phones that do not support it, iOS in particular, simply skip it.
+  try {
+    navigator.vibrate && navigator.vibrate(ms)
+  } catch (e) {}
 }
 
 function Rd() {
+  vbz(38);
   if (!AI) return;
   const B = AI.ctx,
     A = B.createBuffer(1, 4096, B.sampleRate),
@@ -31706,7 +31713,7 @@ function qd(B, A, I, g) {
     const i = (A.x * g.x + A.z * g.z) / C;
     Q = Math.acos(Math.max(-1, Math.min(1, i))) * 180 / Math.PI
   }
-  fo = Math.max(0, Math.min(1, (Q - 5) / 32)), Aw - I > 18 && (dB > 20 && Rd(), Pt = .8, dB = 0, Zi = 0, eQ = 1), Aw = I, Pt > 0 && (Pt -= B), I < 10 ? (eQ = 1, Zi = 0, oo = 0, dB = Math.max(0, dB - 900 * B)) : I > 22 && Q > 8 ? (oo = 0, Zi += B, eQ = Math.min(8, 1 + Math.floor(Zi * 1.6)), dB += Q * I * B * .16 * eQ) : Zi > 0 && (oo += B, oo > .4 && ud()), eQ !== Iw && (Iw = eQ, ma.style.transform = "scale(1.45)", setTimeout(() => {
+  fo = Math.max(0, Math.min(1, (Q - 5) / 32)), Aw - I > 18 && (dB > 20 && Rd(), Pt = .8, dB = 0, Zi = 0, eQ = 1), Aw = I, Pt > 0 && (Pt -= B), I < 10 ? (eQ = 1, Zi = 0, oo = 0, dB = Math.max(0, dB - 900 * B)) : I > 22 && Q > 8 ? (oo = 0, Zi += B, eQ = Math.min(8, 1 + Math.floor(Zi * 1.6)), dB += Q * I * B * .16 * eQ) : Zi > 0 && (oo += B, oo > .4 && ud()), eQ !== Iw && (eQ > Iw && vbz(14), Iw = eQ, ma.style.transform = "scale(1.45)", setTimeout(() => {
     ma.style.transform = "scale(1)"
   }, 150)), fd.textContent = String(Math.round(dB)), ma.textContent = "x" + eQ, HG.textContent = String($i), mG.textContent = JQ(co), dd.style.opacity = dB > 0 ? "1" : Pt > 0 ? "0.55" : "0"
 }
@@ -31897,25 +31904,80 @@ const yC = new Set,
     brake: !1,
     left: !1,
     right: !1,
-    nitro: !1
+    nitro: !1,
+    ax: 0
   };
 addEventListener("keydown", B => yC.add(B.key.toLowerCase()));
 addEventListener("keyup", B => yC.delete(B.key.toLowerCase()));
+// pedals: hold to press, pointer capture keeps the press alive if the thumb slides a little
 const Po = (B, A) => {
   const I = document.getElementById(B);
-  I.addEventListener("pointerdown", g => {
-    g.preventDefault(), Og[A] = !0
-  }), I.addEventListener("pointerup", () => {
-    Og[A] = !1
-  }), I.addEventListener("pointercancel", () => {
-    Og[A] = !1
-  })
+  if (!I) return;
+  const on = (g) => {
+      g.preventDefault(), Og[A] = !0, I.classList.add("on");
+      try { I.setPointerCapture(g.pointerId) } catch {}
+    },
+    off = () => {
+      Og[A] = !1, I.classList.remove("on")
+    };
+  I.addEventListener("pointerdown", on), I.addEventListener("pointerup", off),
+  I.addEventListener("pointercancel", off), I.addEventListener("lostpointercapture", off),
+  I.addEventListener("contextmenu", (g) => g.preventDefault())
 };
 Po("gas", "gas");
 Po("brake", "brake");
-Po("left", "left");
-Po("right", "right");
 Po("nitro", "nitro");
+// steering wheel: a real round wheel. The angle your thumb travels around the hub becomes
+// the wheel's rotation, up to a full lock each way, and it springs back when you let go.
+const wlEl = document.getElementById("wheel"),
+  wrEl = document.getElementById("wrot");
+const WMAX = 140;
+let wId = null, wRot = 0, wStartAng = 0, wStartRot = 0, wSpring = 0;
+const wPaint = () => {
+    wrEl && (wrEl.style.transform = "rotate(" + wRot.toFixed(1) + "deg)"),
+    Og.ax = Math.max(-1, Math.min(1, wRot / WMAX))
+  },
+  wAng = (x, y) => {
+    const r = wlEl.getBoundingClientRect();
+    return Math.atan2(y - (r.top + r.height / 2), x - (r.left + r.width / 2)) * 180 / Math.PI
+  },
+  wSpringStop = () => {
+    wSpring && (cancelAnimationFrame(wSpring), wSpring = 0)
+  },
+  wSpringBack = () => {
+    wSpringStop();
+    const step = () => {
+      wRot *= .55;
+      if (Math.abs(wRot) < .4) {
+        wRot = 0, wPaint(), wSpring = 0;
+        return
+      }
+      wPaint(), wSpring = requestAnimationFrame(step)
+    };
+    wSpring = requestAnimationFrame(step)
+  };
+if (wlEl) {
+  wlEl.addEventListener("pointerdown", (g) => {
+    g.preventDefault(), wSpringStop(), wId = g.pointerId;
+    try { wlEl.setPointerCapture(g.pointerId) } catch {}
+    wStartAng = wAng(g.clientX, g.clientY), wStartRot = wRot
+  }), wlEl.addEventListener("pointermove", (g) => {
+    if (wId !== g.pointerId) return;
+    g.preventDefault();
+    let d = wAng(g.clientX, g.clientY) - wStartAng;
+    for (; d > 180;) d -= 360;
+    for (; d < -180;) d += 360;
+    wRot = Math.max(-WMAX, Math.min(WMAX, wStartRot + d)), wPaint()
+  }), wlEl.addEventListener("pointerup", (g) => {
+    wId === g.pointerId && (wId = null, wSpringBack())
+  }), wlEl.addEventListener("pointercancel", (g) => {
+    wId === g.pointerId && (wId = null, wSpringBack())
+  }), wlEl.addEventListener("lostpointercapture", (g) => {
+    wId === g.pointerId && (wId = null, wSpringBack())
+  }), wlEl.addEventListener("contextmenu", (g) => g.preventDefault())
+}
+window.__steer = (v) => (wSpringStop(), wRot = Math.max(-1, Math.min(1, +v || 0)) * WMAX, wPaint(), Og.ax);
+window.__wheel = () => ({ rot: +wRot.toFixed(1), ax: +Og.ax.toFixed(3), max: WMAX, held: wId !== null });
 const bd = document.getElementById("speed"),
   iw = ["CHASE", "CLOSE", "HOOD"];
 let AE = 0;
@@ -31937,9 +31999,14 @@ const hD = document.getElementById("nbar"),
   ow = hD ? hD.querySelector("i") : null,
   tw = new d(0, 3, -8),
   ew = new d,
+  camF = new d(0, 0, 1),
+  camT = new d,
+  camT2 = new d,
   Od = location.search.includes("top"),
   _d = new jK;
-let xa = 0;
+let xa = 0,
+  camY = 0,
+  camYInit = !1;
 const iC = 1 / 60;
 let Wi = 0,
   sw = 0,
@@ -31954,11 +32021,12 @@ function vd() {
   if (typeof window < "u" && window.__noAdapt) return;
   Oa++;
   const B = performance.now();
-  if (B - _a < 1500) return;
+  if (B - _a < 2200) return;
   const A = Oa * 1e3 / (B - _a);
   ZG = A, Oa = 0, _a = B;
-  const I = typeof window < "u" && window.__qualityCap || Gr;
-  A < 26 && Jg > (WB ? .6 : .7) ? (Jg = Math.max(WB ? .6 : .7, Jg - .25), ZA.setPixelRatio(Jg), ZA.setSize(window.innerWidth, window.innerHeight)) : A > 52 && Jg < I && (Jg = Math.min(I, Jg + .2), ZA.setPixelRatio(Jg), ZA.setSize(window.innerWidth, window.innerHeight))
+  const I = typeof window < "u" && window.__qualityCap || Gr,
+    floor = WB ? .55 : .6;
+  A < 24 ? Jg > floor + .01 ? (Jg = Math.max(floor, Jg - .2), ZA.setPixelRatio(Jg), ZA.setSize(window.innerWidth, window.innerHeight), window.__qCool = B) : EA.settings.gfx === "auto" && !window.__fxLow && (applyFx(!0), window.__qCool = B) : A > 58 && Jg < I && (!window.__qCool || B - window.__qCool > 15000) && (Jg = Math.min(I, Jg + .1), ZA.setPixelRatio(Jg), ZA.setSize(window.innerWidth, window.innerHeight), window.__qCool = B)
 }
 
 function le() {
@@ -32018,17 +32086,19 @@ function Zd() {
     t = g && !I && o < 1.2,
     s = (yC.has("shift") || Og.nitro) && I && !t && jt > .02;
   PQ = rD || s, jt = Math.max(0, Math.min(1, jt + (s ? -.4 : .12) * A)), ow && (ow.style.width = (jt * 100).toFixed(0) + "%", hD.style.opacity = PQ ? "1" : "0.55");
+  const sIn = Math.max(-1, Math.min(1, ((C ? 1 : 0) - (Q ? 1 : 0)) + (Math.abs(Og.ax) > .06 ? Og.ax : 0)));
   let n = 0;
-  for (; xa >= iC && n < 600;) {
+  for (; xa >= iC && n < 24;) {
     n++;
-    const x = (C ? 1 : 0) - (Q ? 1 : 0),
+    const x = sIn,
       m = yC.has(" ");
-    for (let V = 0; V < 4; V++) FC.setWheelSteering(V, V < 2 ? x * vI.steer * EA.settings.steer : 0), FC.setWheelEngineForce(V, V < 2 ? 0 : I ? vI.engine * (1 - .35 * qB) * (PQ ? 1.9 : 1) : t ? -vI.engine * .5 : 0), FC.setWheelBrake(V, g && !t ? 60 : 0), FC.setWheelFrictionSlip(V, V < 2 ? vI.gripF : m ? .55 : vI.gripR);
+    for (let V = 0; V < 4; V++) FC.setWheelSteering(V, V < 2 ? x * vI.steer * EA.settings.steer : 0), FC.setWheelEngineForce(V, V < 2 ? 0 : I ? vI.engine * 1.78 * (1 - .12 * qB) * (PQ ? 1.9 : 1) : t ? -vI.engine * .55 : 0), FC.setWheelBrake(V, g && !t ? 60 : 0), FC.setWheelFrictionSlip(V, V < 2 ? vI.gripF : m ? .55 : vI.gripR);
     if (FC.updateVehicle(iC), Ay(iC), LG(iC), rC.step(), xa -= iC, Wi += iC, window.__dragArm) {
       const V = Math.hypot(_I.linvel().x, _I.linvel().z) * 3.6;
       window.__dragT0 === null && (window.__dragT0 = Wi), V > window.__dragTop && (window.__dragTop = V), window.__dragT60 === null && V >= 60 && (window.__dragT60 = +(Wi - window.__dragT0).toFixed(2)), window.__dragT100 === null && V >= 100 && (window.__dragT100 = +(Wi - window.__dragT0).toFixed(2)), Wi - window.__dragT0 >= 18 && (window.__dragArm = !1)
     }
   }
+  if (xa > iC) xa = iC;
   const r = _I.translation(),
     w = _I.rotation();
   kA.position.set(r.x, r.y - .28, r.z), kA.quaternion.set(w.x, w.y, w.z, w.w);
@@ -32044,7 +32114,7 @@ function Zd() {
   }
   if (jC && jC.wheels) {
     const x = new d(0, 0, 1).applyQuaternion(kA.quaternion);
-    jC.update(l.x * x.x + l.z * x.z, (C ? 1 : 0) - (Q ? 1 : 0), B)
+    jC.update(l.x * x.x + l.z * x.z, sIn, B)
   }
   if (!isFinite(r.x) || !isFinite(r.z) || Math.abs(r.x) > 900 || Math.abs(r.z) > 900) {
     af();
@@ -32086,8 +32156,10 @@ function Zd() {
     q = .001,
     Y = 5e-4;
   AE === 2 ? (G = -.75, N = 1.02, J = 9, F = .42, q = 1e-9, Y = 1e-9) : AE === 1 ? (G = (K ? 8 : 5.6) * (y ? .95 : 1) + Math.min(1.4, D * .012), N = (K ? 3 : 2.25) * (y ? .86 : 1), J = 7, F = .95, q = .002) : (G = (K ? 11.5 : 8.6) * (y ? .84 : 1) + Math.min(3.2, D * .03) * (y ? .7 : 1), N = (K ? 4.4 : 3.5) * (y ? .6 : 1));
-  const L = new d(kA.position.x - p.x * G, kA.position.y + N, kA.position.z - p.z * G);
-  tw.lerp(L, 1 - Math.pow(q, A)), ug.position.copy(tw), ew.lerp(new d(kA.position.x + p.x * J, kA.position.y + F, kA.position.z + p.z * J), 1 - Math.pow(Y, A)), Od ? (ug.position.set(kA.position.x, 150, kA.position.z), ug.lookAt(kA.position.x, 0, kA.position.z)) : ug.lookAt(ew), ug.fov = (window.innerWidth > window.innerHeight ? 56 : 58) + Math.min(9, D * .08) + (PQ ? 7 : 0), ug.updateProjectionMatrix(), La += A, La > .3 && (La = 0, rG(kA.position.x, kA.position.z)), XR(A), Rg.position.set(kA.position.x + ho.x * 70, 20 + ho.y * 60, kA.position.z + ho.z * 70), Rg.target.position.copy(kA.position), Rg.target.updateMatrixWorld(), WB && (ba = (ba + 1) % 2, ZA.shadowMap.autoUpdate = !1, ZA.shadowMap.needsUpdate = ba === 0), ZA.render(CI, ug), qo && Wd(), (aw = (aw + 1) % 8) === 0 && xd()
+  camF.lerp(p, 1 - Math.pow(.012, A)), camF.lengthSq() < 1e-5 && camF.set(0, 0, 1), camF.normalize();
+  camY = camYInit ? camY + (kA.position.y - camY) * (1 - Math.pow(.03, A)) : (camYInit = !0, kA.position.y);
+  const L = camT.set(kA.position.x - camF.x * G, camY + N, kA.position.z - camF.z * G);
+  tw.lerp(L, 1 - Math.pow(q, A)), ug.position.copy(tw), ew.lerp(camT2.set(kA.position.x + camF.x * J, camY + F, kA.position.z + camF.z * J), 1 - Math.pow(Y, A)), Od ? (ug.position.set(kA.position.x, 150, kA.position.z), ug.lookAt(kA.position.x, 0, kA.position.z)) : ug.lookAt(ew), ug.fov !== (window.innerWidth > window.innerHeight ? 56 : 58) && (ug.fov = window.innerWidth > window.innerHeight ? 56 : 58, ug.updateProjectionMatrix()), La += A, La > .3 && (La = 0, rG(kA.position.x, kA.position.z)), XR(A), Rg.position.set(kA.position.x + ho.x * 70, 20 + ho.y * 60, kA.position.z + ho.z * 70), Rg.target.position.copy(kA.position), Rg.target.updateMatrixWorld(), WB && (ba = (ba + 1) % 2, ZA.shadowMap.autoUpdate = !1, ZA.shadowMap.needsUpdate = ba === 0), ZA.render(CI, ug), qo && Wd(), (aw = (aw + 1) % 8) === 0 && xd()
 }
 const Yr = () => {
   try {
@@ -32244,8 +32316,238 @@ function ks() {
   return '<div class="hdr"><span>' + tI("credits") + " <b>" + JQ(EA.credits) + "</b></span><span>" + tI("best") + " <b>" + Lo(EA.best) + '</b></span><span style="cursor:pointer" data-act="lang">' + (EA.settings.lang === "ar" ? "EN" : "ع") + "</span></div>"
 }
 
+
+// ---------------------------------------------------------------- two player, session one
+// Transport is a BroadcastChannel: two tabs or two windows of this page on the same device
+// can see each other on the road today, with no server. The channel name is the room code,
+// so the room-code flow, the message format and the ghost car are all real. Swapping in a
+// WebSocket relay later only replaces mpOpen() and the two send/receive calls.
+// Relay address. Empty means same-device only (the BroadcastChannel below). When it is set the
+// game talks to the WebSocket relay, and the channel stays as the same-device fallback, so two
+// tabs still work even if the relay is down.
+let MP_RELAY = "";
+window.__relay = (u) => { MP_RELAY = u || ""; return MP_RELAY; };
+
+const MP = {
+  on: false, code: "", id: Math.random().toString(36).slice(2, 8),
+  ch: null, ws: null, wsOk: false, retry: 0, retryT: 0,
+  ghost: null, remote: null, remoteAt: 0, lastSend: 0, role: "", peers: {}
+};
+function mpLabel(en, ar) { return EA.settings.lang === "ar" ? ar : en; }
+
+function mpGhost() {
+  if (MP.ghost) return MP.ghost;
+  const g = kA.clone(true);
+  g.traverse((o) => {
+    if (o.isMesh && o.material) {
+      o.material = o.material.clone();
+      o.material.transparent = true;
+      o.material.opacity = 0.9;
+      if (o.material.color) o.material.color.offsetHSL(0, 0, 0.12);
+    }
+  });
+  g.visible = false;
+  CI.add(g);
+  MP.ghost = g;
+  return g;
+}
+
+function mpSend(m) {
+  if (MP.ws && MP.ws.readyState === 1) { try { MP.ws.send(JSON.stringify(m)); } catch (e) {} }
+  if (MP.ch) { try { MP.ch.postMessage(m); } catch (e) {} }
+}
+
+function mpRecv(m) {
+  if (!m || m.id === MP.id) return;
+  if (m.t === "hi") {
+    MP.peers[m.id] = performance.now();
+    mpStatus();
+    mpSend({ t: "hi2", id: MP.id });
+  } else if (m.t === "hi2") {
+    MP.peers[m.id] = performance.now();
+    mpStatus();
+  } else if (m.t === "s") {
+    MP.peers[m.id] = performance.now();
+    MP.remote = m;
+    MP.remoteAt = performance.now();
+  } else if (m.t === "bye") {
+    delete MP.peers[m.id];
+    MP.remote = null;
+    mpStatus();
+  } else if (m.t === "full") {
+    mpStatus();
+  }
+}
+
+function mpConnectWs() {
+  if (!MP_RELAY || !MP.on) return;
+  clearTimeout(MP.retryT);
+  let ws = null;
+  try { ws = new WebSocket(MP_RELAY.replace(/\/$/, "") + "/r/" + MP.code); } catch (e) { return; }
+  MP.ws = ws;
+  ws.onopen = () => {
+    if (MP.ws !== ws) return;
+    MP.wsOk = true;
+    MP.retry = 0;
+    mpSend({ t: "hi", id: MP.id });
+    setTimeout(() => { if (MP.ws === ws && MP.wsOk) mpSend({ t: "hi", id: MP.id }); }, 600);
+    mpStatus();
+  };
+  ws.onmessage = (e) => {
+    let m = null;
+    try { m = JSON.parse(e.data); } catch (err) { return; }
+    mpRecv(m);
+  };
+  ws.onclose = () => {
+    if (MP.ws !== ws) return;
+    MP.wsOk = false;
+    MP.ws = null;
+    mpStatus();
+    if (!MP.on) return;
+    MP.retry++;
+    MP.retryT = setTimeout(() => { if (MP.on && !MP.wsOk) mpConnectWs(); }, Math.min(10000, 1500 * MP.retry));
+  };
+  ws.onerror = () => {};
+}
+
+function mpOpen(code, role) {
+  mpClose();
+  MP.code = code;
+  MP.role = role;
+  MP.on = true;
+  MP.peers = {};
+  MP.retry = 0;
+  MP.ch = new BroadcastChannel("dl-mp-" + code);
+  MP.ch.onmessage = (e) => mpRecv(e.data || {});
+  mpSend({ t: "hi", id: MP.id });
+  mpGhost();
+  mpStatus();
+  setTimeout(() => { if (MP.on && MP.code === code) mpSend({ t: "hi", id: MP.id }); }, 600);
+  mpConnectWs();
+}
+
+function mpClose() {
+  if (MP.ch || MP.ws) { mpSend({ t: "bye", id: MP.id }); }
+  if (MP.ch) { try { MP.ch.close(); } catch (e) {} }
+  MP.ch = null;
+  if (MP.ws) { try { MP.ws.close(); } catch (e) {} }
+  MP.ws = null;
+  MP.wsOk = false;
+  MP.retry = 0;
+  clearTimeout(MP.retryT);
+  MP.on = false;
+  MP.remote = null;
+  if (MP.ghost) MP.ghost.visible = false;
+}
+
+function mpStatus() {
+  const el = document.getElementById("mpstat");
+  if (!el) return;
+  const n = Object.keys(MP.peers).length;
+  const tr = MP.wsOk ? " · " + mpLabel("ONLINE", "أونلاين") : (MP_RELAY ? " · " + mpLabel("LOCAL", "محلي") : "");
+  el.textContent = n > 0
+    ? mpLabel("CONNECTED", "متصل") + " · " + mpLabel("ROOM", "الغرفة") + " " + MP.code + tr
+    : mpLabel("WAITING FOR THE OTHER PLAYER", "بانتظار اللاعب الآخر") + " · " + MP.code + tr;
+  el.style.color = n > 0 ? "#7ef0a8" : "#9fb0c8";
+}
+
+function mpLoop() {
+  requestAnimationFrame(mpLoop);
+  if (!MP.on) return;
+  const now = performance.now();
+  // a player who reloaded or dropped out of range stops counting as connected
+  let pruned = false;
+  for (const id in MP.peers) {
+    if (now - MP.peers[id] > 6000) { delete MP.peers[id]; pruned = true; }
+  }
+  if (pruned) mpStatus();
+  if (MP.on && now - MP.lastSend > 80) {
+    MP.lastSend = now;
+    try {
+      mpSend({
+        t: "s", id: MP.id,
+        x: +kA.position.x.toFixed(2), z: +kA.position.z.toFixed(2),
+        ry: +kA.rotation.y.toFixed(3), kmh: Math.round(Number((document.getElementById("speed") || {}).textContent) || 0),
+        sc: (typeof total !== "undefined" ? total : 0)
+      });
+    } catch (e) {}
+  }
+  const g = MP.ghost;
+  if (!g) return;
+  const live = MP.remote && now - MP.remoteAt < 3000;
+  g.visible = !!live;
+  if (live) {
+    const k = 0.25;
+    g.position.x += (MP.remote.x - g.position.x) * k;
+    g.position.z += (MP.remote.z - g.position.z) * k;
+    g.position.y = kA.position.y;
+    let d = MP.remote.ry - g.rotation.y;
+    while (d > Math.PI) d -= Math.PI * 2;
+    while (d < -Math.PI) d += Math.PI * 2;
+    g.rotation.y += d * k;
+  }
+}
+mpLoop();
+// read-only state for checking that the other car is really there
+window.__mp = () => ({
+  on: MP.on, code: MP.code, peers: Object.keys(MP.peers).length,
+  ws: MP.wsOk, relay: !!MP_RELAY, retry: MP.retry,
+  ghost: MP.ghost ? { vis: MP.ghost.visible, x: +MP.ghost.position.x.toFixed(1), z: +MP.ghost.position.z.toFixed(1), ry: +MP.ghost.rotation.y.toFixed(2) } : null,
+  remote: MP.remote ? { x: MP.remote.x, z: MP.remote.z } : null,
+  me: { x: +kA.position.x.toFixed(1), z: +kA.position.z.toFixed(1) }
+});
+
+function mpScreen(role) {
+  const code = role === "host"
+    ? Array.from({ length: 4 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ"[Math.floor(Math.random() * 24)]).join("")
+    : "";
+  pI.className = "on" + (EA.settings.lang === "ar" ? " rtl" : "");
+  pI.innerHTML = ks()
+    + '<div class="wrap" style="gap:10px">'
+    + '<h1 style="font-size:26px">' + mpLabel("TWO PLAYER", "لاعبان") + '</h1>'
+    + (role === "host"
+      ? '<div style="font:800 34px/1 ui-sans-serif,system-ui;letter-spacing:8px;color:#ff3d6e">' + code + '</div>'
+        + '<div style="font-size:11px;letter-spacing:2px;opacity:.65">' + mpLabel("SHARE THIS CODE", "شارك هذا الرمز") + '</div>'
+      : '<input id="mpcode" maxlength="4" placeholder="CODE" style="font:800 22px/1 ui-sans-serif,system-ui;letter-spacing:6px;text-align:center;width:180px;padding:12px;border-radius:12px;background:#ffffff12;border:1px solid #ffffff2e;color:#fff;text-transform:uppercase">')
+    + '<div id="mpstat" style="font-size:11px;letter-spacing:2px;min-height:16px"></div>'
+    + '<button class="primary" id="mpgo">' + (role === "host" ? mpLabel("OPEN THE ROAD", "افتح الطريق") : mpLabel("JOIN", "انضم")) + '</button>'
+    + '<button id="mpback">' + mpLabel("BACK", "رجوع") + '</button>'
+    + '</div>'
+    + '<div class="foot">' + tI("creditLine") + '</div>';
+  document.getElementById("mpback").onclick = () => { mpClose(); uo(); };
+  document.getElementById("mpgo").onclick = () => {
+    const roam = document.querySelector('[data-act="roam"]');
+    if (roam) roam.click();
+    const c = role === "host" ? code : (document.getElementById("mpcode").value || "").toUpperCase().trim();
+    if (c.length < 4) { document.getElementById("mpstat").textContent = mpLabel("ENTER THE 4 LETTER CODE", "أدخل الرمز المكوّن من ٤ حروف"); return; }
+    mpOpen(c, role);
+    setTimeout(mpStatus, 50);
+    // drop the lobby so the road is visible; the channel stays open
+    setTimeout(() => { pI.className = ""; pI.innerHTML = ""; }, 700);
+  };
+  if (role === "host") { mpStatus(); }
+}
+
+document.addEventListener("click", (e) => {
+  const el = e.target && e.target.closest ? e.target.closest('[data-act="mp"]') : null;
+  if (!el) return;
+  e.preventDefault();
+  e.stopPropagation();
+  pI.className = "on" + (EA.settings.lang === "ar" ? " rtl" : "");
+  pI.innerHTML = ks()
+    + '<div class="wrap" style="gap:10px">'
+    + '<h1 style="font-size:26px">' + mpLabel("TWO PLAYER", "لاعبان") + '</h1>'
+    + '<button class="primary" id="mphost">' + mpLabel("HOST A RACE", "ابدأ سباقًا") + '</button>'
+    + '<button id="mpjoin">' + mpLabel("JOIN WITH A CODE", "انضم برمز") + '</button>'
+    + '<button id="mpback0">' + mpLabel("BACK", "رجوع") + '</button>'
+    + '</div><div class="foot">' + tI("creditLine") + '</div>';
+  document.getElementById("mphost").onclick = () => mpScreen("host");
+  document.getElementById("mpjoin").onclick = () => mpScreen("join");
+  document.getElementById("mpback0").onclick = () => uo();
+}, true);
+
 function uo() {
-  pI.className = "on" + (EA.settings.lang === "ar" ? " rtl" : ""), pI.innerHTML = ks() + '<div class="wrap"><h1>DRIFTLINE</h1><div class="tag">' + tI("tagline") + '</div><button class="primary" data-act="career">' + tI("play") + '</button><button data-act="garage">' + tI("garage") + '</button><button data-act="roam">' + (EA.settings.lang === "ar" ? "تجول حر" : "FREE ROAM") + '</button><button data-act="settings">' + (EA.settings.lang === "ar" ? "الإعدادات" : "SETTINGS") + '</button></div><div class="foot">' + tI("creditLine") + "</div>", Us(), Ms()
+  pI.className = "on" + (EA.settings.lang === "ar" ? " rtl" : ""), pI.innerHTML = ks() + '<div class="wrap"><h1>DRIFTLINE</h1><div class="tag">' + tI("tagline") + '</div><button class="primary" data-act="career">' + tI("play") + '</button><button data-act="garage">' + tI("garage") + '</button><button data-act="roam">' + (EA.settings.lang === "ar" ? "تجول حر" : "FREE ROAM") + '</button><button data-act="mp">' + (EA.settings.lang === "ar" ? "لاعبان" : "TWO PLAYER") + '</button><button data-act="settings">' + (EA.settings.lang === "ar" ? "الإعدادات" : "SETTINGS") + '</button></div><div class="foot">' + tI("creditLine") + "</div>", Us(), Ms()
 }
 
 function zt(B, A) {
@@ -32503,7 +32805,23 @@ function Us() {
     }
   })
 }
-uo();
+function langPick() {
+  pI.className = "on";
+  pI.innerHTML = '<div class="wrap" style="gap:16px"><h1 style="font-size:30px">DRIFTLINE</h1>'
+    + '<div class="tag" style="font-size:14px">اختر لغتك · Choose your language</div>'
+    + '<button class="primary" id="lpar" style="font-size:22px;padding:18px 0">العربية</button>'
+    + '<button class="primary" id="lpen" style="font-size:20px;padding:16px 0">English</button>'
+    + '<div class="foot">' + tI("creditLine") + '</div></div>';
+  const pick = (l) => {
+    EA.settings.lang = l, EA.settings.langPicked = !0, bg();
+    try { ti() } catch {}
+    uo()
+  };
+  const a = document.getElementById("lpar"),
+    e = document.getElementById("lpen");
+  a && (a.onclick = () => pick("ar")), e && (e.onclick = () => pick("en"))
+}
+EA.settings && EA.settings.langPicked ? uo() : langPick();
 const VG = {
   ring: [
     [32, -40],
@@ -33435,7 +33753,7 @@ location.search.indexOf("dev") >= 0 && (window.__race = oA, window.__finish = Iy
     len: B.len,
     d0: B.d0
   }))
-}), window.__routeAt = B => zA.at(B), window.__scene = CI, window.__renderer = ZA, window.__camera = ug, window.__gfx = () => {
+}), window.__routeAt = B => zA.at(B), window.__scene = CI, window.__renderer = ZA, window.__camera = ug, window.__audio = () => AI ? { ctx: AI.ctx.state, lp: Math.round(AI.lp.frequency.value), q: +AI.lp.Q.value.toFixed(2), eng: +AI.eng.gain.value.toFixed(3), air: +AI.ng.gain.value.toFixed(4), o1: AI.o1.type, o2: AI.o2.type, o3: AI.o3 && AI.o3.type, sub: AI.sub && AI.sub.type, f: Math.round(AI.o1.frequency.value) } : null, window.__fps = () => +ZG.toFixed(1), window.__cam = () => ({ fov: +ug.fov.toFixed(2), y: +ug.position.y.toFixed(3), x: +ug.position.x.toFixed(2), z: +ug.position.z.toFixed(2) }), window.__gfx = () => {
   let B = 0,
     A = 0;
   return CI.traverse(I => {
@@ -33731,15 +34049,31 @@ location.search.indexOf("dev") >= 0 && (window.__race = oA, window.__finish = Iy
 fr(EA.car);
 le();
 const rf = {
-  low: .8,
-  med: 1.1,
-  high: 1.6,
-  auto: 1.6
+  low: .7,
+  med: 1,
+  high: 1.4,
+  auto: 1.4
 };
 
 function hf() {
-  const B = rf[EA.settings.gfx] || 1.6;
-  window.__qualityCap = B, typeof Jg < "u" && (Jg = Math.min(Jg, B), ZA.setPixelRatio(Jg), ZA.setSize(window.innerWidth, window.innerHeight))
+  const B = rf[EA.settings.gfx] || 1.4;
+  window.__qualityCap = B, typeof Jg < "u" && (Jg = Math.min(Jg, B), ZA.setPixelRatio(Jg), ZA.setSize(window.innerWidth, window.innerHeight)), applyFx(EA.settings.gfx === "low")
+}
+
+// the low tier is a real tier: no shadow pass, shorter view, thicker fog, fewer effects.
+// Before this it only lowered the pixel ratio, so the heavy work was still all there.
+function applyFx(low) {
+  window.__fxLow = !!low;
+  ZA.shadowMap.enabled = !low;
+  if (Rg) {
+    Rg.castShadow = !low;
+    if (Rg.shadow && Rg.shadow.mapSize) {
+      const s = low ? 256 : WB ? 512 : 768;
+      Rg.shadow.mapSize.set(s, s), Rg.shadow.map && (Rg.shadow.map.dispose(), Rg.shadow.map = null)
+    }
+  }
+  CI.fog && (CI.fog.density = low ? .0028 : .0016);
+  ug.far = low ? 520 : 900, ug.updateProjectionMatrix()
 }
 
 function Cy() {
